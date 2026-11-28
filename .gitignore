@@ -11,6 +11,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!plasticrete_web/src/lib/
 lib64/
 parts/
 sdist/
