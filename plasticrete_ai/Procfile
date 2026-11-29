@@ -1,1 +1,1 @@
-web: uvicorn deployment.api.app:app --host 0.0.0.0 --port $PORT
+web: python scripts/prepare_model_files.py && exec uvicorn deployment.api.app:app --host 0.0.0.0 --port $PORT
