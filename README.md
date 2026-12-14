@@ -275,14 +275,6 @@ Plasticrete_ai/
 
 ---
 
-## 👥 Authors & Acknowledgments
-
-- **Project Lead & Developer:** [Kritika Mandale](https://github.com/kritikamandale)
-- **Repository:** [https://github.com/kritikamandale/Plasticrete_ai](https://github.com/kritikamandale/Plasticrete_ai)
-- **Institution:** Major Project Implementation for Sustainable Materials Engineering
-
----
-
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE) — feel free to use, modify, and build upon this platform for academic and commercial applications.
