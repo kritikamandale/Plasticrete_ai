@@ -1,209 +1,231 @@
 <div align="center">
 
-# 🧱 PlastiCrete.ai
+# PlastiCrete AI
 
-### **AI-Driven Circular Concrete Formulation & Sustainability Intelligence Platform**
+### Explainable ML Platform for Plastic-Concrete Prediction and Sustainable Mix Design
 
-*Accelerating circular economy in construction by predicting 7 mechanical & durability properties, optimizing mix designs, verifying BIS & green building compliance, and generating audit-ready technical certification.*
+*Predicts seven concrete properties with 90% intervals, searches mixes, gates each product against its own Indian Standard, and logs every prediction in a batch passport.*
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0%2B-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v4-06B6D4.svg?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Optuna](https://img.shields.io/badge/Optuna-HPO-2962FF.svg)](https://optuna.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-Transfer_Learning-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Optuna](https://img.shields.io/badge/Optuna-TPE-2962FF.svg)](https://optuna.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-DNN-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Live Demo](http://localhost:5173) • [API Documentation](http://localhost:8000/docs) • [Modules Guide](#-modular-system-architecture) • [Quick Start](#-quick-start)
-
----
+[API Documentation (local)](http://localhost:8000/docs) • [Modules](#modules) • [Results](#results-random-split) • [Dataset and leakage](#dataset-composition-and-data-leakage-notes) • [Quick Start](#quick-start)
 
 </div>
 
-## 📌 Executive Summary
+---
 
-Traditional laboratory validation of concrete mixes with recycled plastic aggregate replacements requires **28-day curing cycles** and costs between **₹5,000 to ₹25,000 per trial batch**. 
+## Summary
 
-**PlastiCrete.ai** is a studio for screening plastic-aggregate mixes:
-1. **Predicts seven properties** with a stacked ensemble (XGBoost + Random Forest + transfer-learned DNN) and a 90% interval.
-2. **Searches recipes** with Optuna calling that same ensemble, then prices them from one mass-balance table.
-3. **Gates each product** against its own standard (IS 15658, IS 2185, IS 456). Structural use stays a lab trial.
-4. **Lists nearby published mixes** with author, journal, and DOI. A match is not a certificate.
-5. **Writes a PDF** of the prediction, the mass balance, the gates, and a batch QR. It does not replace a cube test.
+PlastiCrete AI is a studio for screening plastic-aggregate concrete mixes. It does not replace laboratory testing.
+
+1. **Predicts seven properties** with a weighted ensemble of XGBoost, Random Forest and a deep neural network, with a 90% prediction interval.
+2. **Searches mixes** with Optuna (TPE, 80 trials) calling that same ensemble. Cost, carbon and plastic diversion come from one bill of materials.
+3. **Gates each product** against its own standard (IS 15658, IS 2185, IS 456) using the conservative end of the interval. Structural concrete is never approved; it is referred for laboratory verification only.
+4. **Retrieves nearby literature mixes** from a FAISS index. A match is not a certificate.
+5. **Writes a batch passport and PDF** with the recipe, prediction, interval, carbon data and a QR code. A later cube measurement can be appended. It does not influence the model or the gate.
+
+All metrics below are **random-split (in-distribution) results** and may be optimistic. See [Dataset composition and data-leakage notes](#dataset-composition-and-data-leakage-notes).
 
 ---
 
-## 🏛️ Modular System Architecture
-
-The platform is structured into five cohesive AI/ML micro-modules operating behind a high-performance **FastAPI** backend and an interactive **React + Vite** frontend:
+## Modules
 
 ```mermaid
 flowchart TD
-    subgraph UI ["Modern Web Interface (plasticrete_web)"]
-        A[Mix Designer & Studio]
-        B[Real-time Property Predictor]
-        C[Pareto Optimizer]
-        D[Sustainability & Carbon Tracker]
-        E[Application Recommender]
-        F[Explainability & SHAP Visualizer]
-    end
-
-    subgraph API ["FastAPI Engine (plasticrete_ai)"]
-        G["/predict"]
-        H["/optimize"]
-        I["/score"]
-        J["/recommend"]
-        K["/report/pdf"]
-    end
-
-    subgraph Core ["AI / ML Pipeline Modules"]
-        M1["<b>M1: Property Predictor</b><br/>Ensemble (XGBoost + RF + PyTorch DNN)<br/>SHAP / LIME / PDP"]
-        M2["<b>M2: Multi-Objective Optimizer</b><br/>Optuna NSGA-II / TPE<br/>Surrogate Optimization"]
-        M3["<b>M3: Sustainability Engine</b><br/>Cradle-to-Gate LCA (CO2e)<br/>BIS / IGBC / GRIHA / LEED"]
-        M4["<b>M4: Application Recommender</b><br/>Random Forest + FAISS Vector RAG<br/>Literature Analogues & Cost-Benefit"]
-        M5["<b>M5: Report Generator</b><br/>ReportLab PDF Engine<br/>Audit-Ready Mix Certificates"]
-    end
-
-    UI --> API
-    G --> M1
-    H --> M2
-    I --> M3
-    J --> M4
-    K --> M5
-    M2 -.-> M1
-    M4 -.-> M1
-    M5 -.-> M1 & M3 & M4
+    M0["Mix design (8 variables)"] --> M1["M1: Property predictor<br/>XGBoost + RF + DNN<br/>SHAP, 90% interval"]
+    M1 --> M2["M2: Search<br/>M1 called by Optuna (TPE)"]
+    M1 --> M3["M3: Use-class gate and score"]
+    M3 --> M4["M4: Recommender and retrieval<br/>RF + FAISS"]
+    M4 --> M5["M5: Passport<br/>prediction + cube, PDF and QR"]
+    BOM["One bill of materials<br/>cost, carbon, plastic diversion"] --> M2
+    BOM --> M3
+    BOM --> M4
+    BOM --> M5
 ```
 
----
-
-## 🧩 Deep Dive: The 5 Modules
-
-| Module | Core Technology | Primary Functionality | Output |
-|---|---|---|---|
-| **M1 — Prediction** | XGBoost + Random Forest + PyTorch DNN + TreeSHAP | Predicts 7 mechanical and physical properties from 8 mix parameters with 90% confidence intervals. | Predicted values, CI bounds, and SHAP feature influence attributions. |
-| **M2 — Optimization** | Optuna NSGA-II & TPE + ML Surrogate Models | Finds Pareto-optimal mix recipes satisfying user-defined structural and cost constraints. | Optimal mix parameters, Pareto frontier curves, trade-off analysis. |
-| **M3 — Sustainability** | ICE Database + IS 456 / IS 2185 / IS 15658 / IS 383 rules | Computes cradle-to-gate embodied carbon (kg CO₂e/m³), evaluates BIS grade compliance, and tallies green building credits. | CO₂ reduction %, carbon grade, BIS compliance verdict, IGBC/GRIHA/LEED points. |
-| **M4 — Recommendation** | Scikit-Learn Classifier + FAISS Vector Store + SentenceTransformers | Recommends structural vs. non-structural civil applications and extracts real-world published scientific analogues. | Primary recommendation, confidence score, cost savings %, literature citations. |
-| **M5 — Report Engine** | ReportLab + Matplotlib + Dynamic PDF Builder | Compiles full mix recipe, predictions, radar comparisons, BIS audit verdicts, and references into a downloadable document. | Multi-page, formatted A4 PDF Technical Report. |
+| Module | Technology | Function |
+|---|---|---|
+| **M1 Prediction** | XGBoost, Random Forest, PyTorch DNN, SHAP | Predicts 7 properties from 8 mix variables. The 90% interval combines inter-tree variance of the forest with Monte Carlo dropout (T = 50). SHAP explains live predictions. |
+| **M2 Search** | Optuna TPE (fixed seed, 80 trials) | Maximises plastic diversion and compressive strength, minimises cost and carbon. Returns the chosen mix and up to three optimisation points. |
+| **M3 Gate and score** | IS 15658, IS 2185 Pt. 1, IS 456 rules | Approves, refers or refuses each product class; computes a ranking score S (never used for approval). |
+| **M4 Recommender** | Random Forest, FAISS FlatL2 | Maps inputs and predicted properties to 12 uses; retrieves the closest of 18 literature base recipes. |
+| **M5 Passport** | SQLite, ReportLab | Stores recipe, mean prediction, 90% interval, moulding date and model version; accepts 7 and 28 day cube results; produces a PDF with QR code. |
 
 ---
 
-## 🧪 Mix Input Parameters & Predicted Properties
+## Mix Inputs and Predicted Properties
 
-### 8 Input Parameters
-- **Plastic Waste Type:** PET, HDPE, LDPE, PP, PS, PVC, Crumb Rubber
-- **Aggregate Replacement Percentage:** `0.0% – 50.0%`
-- **Plastic Particle Size:** `0.1 mm – 20.0 mm`
-- **Water-to-Cement (w/c) Ratio:** `0.30 – 0.65`
-- **Supplementary Cementitious Material (SCM):** Fly Ash, Silica Fume, GGBS, Metakaolin, None
-- **SCM Addition Percentage:** `0.0% – 40.0%`
-- **Curing Temperature:** `10.0 °C – 50.0 °C`
-- **Curing Duration:** `1 – 90 days`
+### 8 input variables (ranges enforced by the API)
 
-### 7 Target Output Properties
+| Variable | Range or classes |
+|---|---|
+| Type of plastic | PET, HDPE, LDPE, PVC, PP, Mixed |
+| Replacement ratio | 0–40% (by volume of sand) |
+| Particle size | 0.5–20 mm |
+| Water-cement ratio | 0.35–0.65 |
+| Additive | None, fly ash, silica fume, fibres |
+| Additive amount | 0–30% |
+| Curing temperature | 20–80 °C |
+| Curing duration | 3–90 days |
 
-| Target Property | Unit | Expected Test R² | BIS Reference Code |
-|---|:---:|:---:|:---:|
-| **Compressive Strength** | MPa | **0.88 – 0.94** | IS 516 / IS 456 |
-| **Flexural Strength** | MPa | **0.82 – 0.90** | IS 516 |
-| **Split Tensile Strength** | MPa | **0.80 – 0.88** | IS 5816 |
-| **Dry Density** | kg/m³ | **0.90 – 0.96** | IS 2185 |
-| **Water Absorption** | % | **0.75 – 0.85** | IS 2185 / IS 15658 |
-| **Thermal Conductivity** | W/m·K | **0.65 – 0.78** | ASTM C177 |
-| **Durability Index** | 0 – 100 | **0.70 – 0.82** | Composite Durability Metric |
+Queries outside these ranges are rejected as out of range.
+
+### 7 predicted properties
+
+Compressive strength (0–90 MPa), flexural strength (0–15 MPa), split tensile strength (0–10 MPa), density (1200–2600 kg/m³), water absorption (0–25%), thermal conductivity (0.1–2.5 W/m·K), durability index (0–100).
 
 ---
 
-## 📊 Dataset Composition & Data-Leakage Notes
+## Results (random split)
 
-### Dataset Composition (M1 master dataset)
-The M1 training/evaluation dataset is `plasticrete_ai/data/processed/master_dataset.csv` (3,030 rows, 1 header + 3,030 records).
+Data: 3,030 rows, 70/15/15 split, seed 42 (train 2,120 / validation 455 / test 455). Compressive strength is scored on 455 test rows; the other six properties are scored on 282 test rows each (plastic rows only).
 
-| Source / study type | Rows | `source_doi` value | Notes |
+| Property | Test R² | XGB weight | RF weight | DNN weight |
+|---|---:|---:|---:|---:|
+| Compressive strength | **0.9104** (RMSE 5.60 MPa) | 0.395 | 0.384 | 0.220 |
+| Flexural strength | 0.9435 | 0.347 | 0.343 | 0.310 |
+| Split tensile strength | 0.9393 | 0.349 | 0.343 | 0.309 |
+| Density | 0.8874 | 0.343 | 0.342 | 0.315 |
+| Water absorption | 0.8928 | 0.351 | 0.338 | 0.311 |
+| Thermal conductivity | 0.929 | 0.356 | 0.347 | 0.298 |
+| Durability index | 0.9192 | 0.347 | 0.336 | 0.317 |
+
+Ensemble weights are the cross-validated R² of each learner, normalised to sum to 1.
+
+**Notes**
+- The compressive R² of 0.91 mixes plain-concrete (UCI) and plastic-aggregate rows.
+- An RMSE of 5.60 MPa is about 28% of the 20 MPa structural grade and 19% of the 30 MPa paver grade. The gate therefore uses the conservative end of the interval, not the mean.
+- Results are the saved evaluation of stored model weights; models were not retrained for the paper.
+- The 90% interval coverage on held-out data has not been reported.
+
+### Recommender (rule reproduction only)
+
+A Random Forest maps the 8 inputs and 7 predicted properties to 12 uses (cut-off 55 on a 0–100 score). Labels came from an older rule set; the gate (below) uses different rules and takes priority.
+
+- 99.47% accuracy, **test macro-F1 0.74**, 5-fold cross-validated macro-F1 0.840 ± 0.086.
+- 2,483 of 2,500 labels (99.32%) are hollow concrete block, so accuracy is not informative; macro-F1 is the better figure.
+- These numbers show how closely the forest reproduces its labelling rules, not how well a built product conforms to a recommendation.
+
+---
+
+## Use-class Gate
+
+A product class is approved only if every condition of its standard holds on the conservative side of the 90% interval (lower bound for strength and minimum density; upper bound for water absorption and maximum density).
+
+| Category | Standard | Rule |
+|---|---|---|
+| Paver | IS 15658 | CS ≥ 30 MPa and absorption ≤ 6% |
+| Hollow block | IS 2185 Pt. 1 | CS ≥ 3.5 MPa |
+| Solid block | IS 2185 Pt. 1 | CS ≥ 5.0 MPa |
+| Structural | IS 456, M20 | CS ≥ 20 MPa, density 1800–2500 kg/m³; **laboratory verification only** |
+
+- Lower bound meets the grade: non-structural classes are permitted.
+- Mean meets the grade but the interval straddles it, or no interval is available: one verification batch is recommended.
+- Otherwise: refused. Structural concrete is never approved. Verification is not certification.
+
+---
+
+## Bill of Materials and Search
+
+- Reference mix: IS 10262:2019 M20 (383 kg cement, 680 kg sand, 1210 kg coarse aggregate per m³), water-binder ratio 0.50 (191.5 kg water). Plastic is substituted volumetrically for sand.
+- Baseline cost INR 5,222.15 per m³ (including INR 50 batching overhead); baseline carbon 365.71 kg CO₂e per m³. Prices and emission factors come from a single table dated 1 March 2026.
+- Search objective (weighted sum): J = 0.40·s̃ + 0.30·c̃ + 0.20·ẽ + 0.10·d̃, with s̃ = CS/60, c̃ = 1 − min(Cost/5500, 1), ẽ = 1 − min(max(CO₂, 0)/380, 1), d̃ = min(Div/180, 1).
+- The purchaser may specify plastic in stock, minimum strength, minimum plastic diversion and maximum cost.
+
+---
+
+## Dataset Composition and Data-Leakage Notes
+
+### Composition (`plasticrete_ai/data/processed/master_dataset.csv`, 3,030 rows)
+
+| Source group | Rows | `source_doi` value | Notes |
 |---|---:|---|---|
-| Plastic-concrete experimental rows | 2,000 | `PlastiCreteAI_M1_Final_2000` | `study_type=experimental`; plastic types: PET/HDPE/LDPE/PP/PVC (400 rows each). |
-| UCI Yeh conventional-concrete pretraining rows | 1,030 | `10.1061/(ASCE)0899-1561(1998)10:1(52)` | `study_type=pretraining`; `plastic_type=None`, no plastic replacement. |
-| **Total** | **3,030** | 2 DOI groups | 8 input features + 7 target properties. |
+| Plastic-aggregate rows | 2,000 | `PlastiCreteAI_M1_Final_2000` | Labelled `study_type=experimental` in the dataset. PET, HDPE, LDPE, PP, PVC (400 rows each). A single dataset-level identifier, not a paper DOI; per-row and per-study provenance is not recorded. |
+| UCI conventional concrete (Yeh) | 1,030 | `10.1061/(ASCE)0899-1561(1998)10:1(52)` | `study_type=pretraining`; no plastic; compressive strength only. |
+| **Total** | **3,030** | 2 source groups | 8 input features, 7 targets. |
 
-**Target coverage:** compressive strength is present for all 3,030 rows. The 1,030 pretraining rows do not provide the other 6 targets (flexural/tensile strength, density, water absorption, thermal conductivity, durability index), so those targets are learned/evaluated mainly from the 2,000 experimental rows.
+**Target coverage:** compressive strength is present for all 3,030 rows. The other six targets exist only for plastic rows, so they are trained and evaluated on plastic rows alone.
 
-Raw source files used to assemble the processed data include `data/raw/PlastiCreteAI_M1_Final_2000.csv` (2,000 rows) and `data/raw/uci_yeh_concrete.csv` (1,030 rows). See `plasticrete_ai/data/README.md` and `plasticrete_ai/scripts/audit_split.py` for dataset provenance/audit details.
+No rows are labelled synthetic. The training configuration also names a rubberised-concrete table and a synthetic row generator; neither is part of the table behind the reported results.
 
-### Split Strategy and Data-Leakage Control
-The M1 preprocessor (`modules/m1_prediction/utils/preprocessor.py`) splits data using the config in `configs/m1_config.yaml` (`test_size=0.15`, `validation_size=0.15`, `random_seed=42`):
+Raw files: `data/raw/PlastiCreteAI_M1_Final_2000.csv` (2,000 rows) and `data/raw/uci_yeh_concrete.csv` (1,030 rows).
 
-- **DOI-grouped split (preferred):** when 3+ DOI groups are available, `GroupShuffleSplit` is used on `source_doi` so rows from the same paper/source DOI stay in the same partition.
-- **Current 2-group case:** the master dataset currently contains only 2 DOI groups. Holding one DOI group out would place an entire source in test, so the code falls back to a row-wise random split (`train_test_split`) and both source groups appear in train/val/test.
-- **Synthetic/CTGAN guard:** rows whose `study_type` or `source_doi` indicates synthetic/CTGAN data are moved into train, preventing synthetic rows from leaking into validation/test.
-- **Leakage risk to note:** because the current file has only source-level DOI tags (not per-paper IDs for the 2,000 experimental rows) and only 2 DOI groups total, the row-wise fallback can place related/near-duplicate mixes from the same source in different splits. This means random-split metrics may be optimistic and should not be interpreted as paper-independent generalization.
-- **Audit command:** run `python scripts/audit_split.py` (from `plasticrete_ai/`) to replay the configured split and write `reports/dataset_card.md` with row counts, DOI overlap, and synthetic-row checks. This audit does not retrain models; existing `models/m1/evaluation_report.json` reflects the saved weights' evaluation run.
+### Split strategy and leakage
+
+Splits use `configs/m1_config.yaml` (`test_size=0.15`, `validation_size=0.15`, `random_seed=42`).
+
+- **Grouped split (preferred):** with 3 or more source groups, `GroupShuffleSplit` on `source_doi` keeps each source in one partition.
+- **Current case:** there are only 2 source groups and no per-study identifiers for the plastic rows. A grouped split would put an entire source in the test set, so the code falls back to a row-wise random split. Both groups appear in train, validation and test.
+- **Leakage risk:** related or near-duplicate mixes from the same source can fall on both sides of the split. **The reported metrics are in-distribution results, may overestimate performance on unseen studies, and must not be read as paper-independent generalisation.**
+- **Synthetic guard:** rows marked synthetic or CTGAN are moved to the training partition.
+- **Planned work:** recover study-level identifiers, then report a grouped or leave-one-study-out evaluation next to the random split, plus a near-duplicate check between train and test rows.
+- **Audit:** `python scripts/audit_split.py` (from `plasticrete_ai/`) replays the split and writes `reports/dataset_card.md` (row counts, group overlap, synthetic-row check). It does not retrain models.
 
 ---
 
-## 🚀 Quick Start
+## Preprocessing and Training (summary)
+
+- Plastic and additive types are categorical; robust scaling; the 7 targets are standardised for training and converted back to engineering units.
+- Missing values: 5-neighbour imputer fitted on the training section only. A row missing a target is dropped for that target only.
+- 5-fold cross-validation inside the training section tunes XGBoost (100 Optuna trials, 1 hour maximum) and sets the ensemble weights.
+- XGBoost: up to 1000 trees, depth 6, learning rate 0.05. Random Forest: 500 trees. DNN: hidden layers 256-128-64-32, ReLU, dropout 0.25, batch normalisation, Adam, pre-trained 100 epochs and fine-tuned 200 epochs.
+- Training was run on Google Colab; the GPU model was not recorded.
+
+---
+
+## Quick Start
 
 ### Prerequisites
-- **Python 3.10+**
-- **Node.js 18+** & **npm**
-- **Git** (with Git LFS for binary model artifacts)
+- Python 3.10+
+- Node.js 18+ and npm
+- Git (with Git LFS for model artifacts)
 
-### 1. Clone the Repository
+### 1. Clone
 ```bash
 git clone https://github.com/kritikamandale/Plasticrete_ai.git
 cd Plasticrete_ai
 ```
 
-### 2. Backend Setup (`plasticrete_ai`)
+### 2. Backend (`plasticrete_ai`)
 ```bash
-# Navigate to backend directory
 cd plasticrete_ai
-
-# Create and activate virtual environment
 python -m venv venv
-# On Windows:
-.\venv\Scripts\activate
-# On Linux/macOS:
-source venv/bin/activate
-
-# Install dependencies
+# Windows: .\venv\Scripts\activate
+# Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-
-# Start FastAPI backend server
 uvicorn deployment.api.app:app --host 0.0.0.0 --port 8000 --reload
 ```
-API will be live at `http://localhost:8000`. Interactive OpenAPI documentation available at `http://localhost:8000/docs`.
+API: `http://localhost:8000` — interactive docs at `http://localhost:8000/docs`.
 
-### 3. Frontend Setup (`plasticrete_web`)
-Open a new terminal window:
+### 3. Frontend (`plasticrete_web`)
 ```bash
-# Navigate to frontend directory
 cd plasticrete_web
-
-# Install npm dependencies
 npm install
-
-# Start Vite dev server
 npm run dev
 ```
-Open your browser at `http://localhost:5173`.
+Open `http://localhost:5173`.
 
 ---
 
-## 💻 REST API Endpoints Overview
+## REST API
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Service health status check |
-| `GET` | `/schema` | Schema definitions, categories, and valid input bounds |
-| `POST` | `/predict` | Predict 7 mechanical properties + 90% CIs + SHAP feature importance |
-| `POST` | `/optimize` | Multi-objective mix optimization via Optuna |
-| `POST` | `/score` | Embodied carbon LCA, BIS compliance, & green building credits |
-| `POST` | `/recommend` | Application suitability & FAISS literature retrieval |
-| `POST` | `/report/pdf` | Stream generated audit-ready PDF Mix Design Certificate |
+| `GET` | `/health` | Service health |
+| `GET` | `/schema` | Input bounds and categories |
+| `POST` | `/predict` | 7 properties, 90% intervals, SHAP attributions |
+| `POST` | `/optimize` | Optuna search on the M1 ensemble |
+| `POST` | `/score` | Carbon, cost, plastic diversion and use-class gate |
+| `POST` | `/recommend` | Use ranking and FAISS literature retrieval |
+| `POST` | `/report/pdf` | Batch passport PDF with QR code |
 
-### Example Prediction Request
+### Example request
 ```bash
 curl -X POST "http://localhost:8000/predict" \
   -H "Content-Type: application/json" \
@@ -221,86 +243,57 @@ curl -X POST "http://localhost:8000/predict" \
 
 ---
 
-## 📂 Repository Directory Layout
+## Repository Layout
 
 ```
 Plasticrete_ai/
-├── README.md                      # Primary project documentation
-├── .gitignore                     # Git ignore rules for Python & Node
-├── .gitattributes                 # Git LFS configuration for model binaries
-│
-├── plasticrete_ai/                # Backend API & AI/ML modules
-│   ├── configs/                   # m1–m4 YAML hyperparameters and pipeline configuration
+├── README.md
+├── plasticrete_ai/                # Backend API and ML modules
+│   ├── configs/                   # YAML hyperparameters and pipeline configuration
 │   ├── data/
-│   │   ├── raw/                   # Source CSVs (UCI Yeh, PlastiCreteAI_M1_Final_2000)
-│   │   ├── processed/             # master_dataset.csv and m2/m3/m4 training sets
-│   │   ├── external/              # Mass-balance factors, use-class gates, ICE factors, costs
+│   │   ├── raw/                   # UCI Yeh and PlastiCreteAI_M1_Final_2000 CSVs
+│   │   ├── processed/             # master_dataset.csv and module training sets
+│   │   ├── external/              # Mass-balance factors, use-class gates, costs
 │   │   └── batches/               # SQLite batch passports and cube photos (gitignored)
-│   ├── deployment/
-│   │   └── api/
-│   │       ├── app.py             # FastAPI entrypoint
-│   │       └── schemas.py         # Pydantic v2 validation models
-│   ├── docs/                      # Audit report, data extraction guide, abstract draft
-│   ├── models/                    # Trained artefacts: m1 ensemble, m2, m3, m4 FAISS index
+│   ├── deployment/api/            # FastAPI app and Pydantic schemas
+│   ├── docs/
+│   ├── models/                    # m1 ensemble, m2, m3, m4 FAISS index
 │   ├── modules/
-│   │   ├── shared/                # Mass balance and use-class gate used by M2, M3, M4, M5
-│   │   ├── m1_prediction/         # Ensemble model & explainability (SHAP/LIME)
+│   │   ├── shared/                # Mass balance and use-class gate
+│   │   ├── m1_prediction/         # Ensemble and SHAP
 │   │   ├── m2_optimization/       # Optuna search on the M1 ensemble
-│   │   ├── m3_sustainability/     # Carbon LCA, use-class gates, sustainability index
-│   │   ├── m4_recommendation/     # RF Classifier + FAISS RAG retrieval
-│   │   ├── m5_report/             # ReportLab PDF generator
-│   │   └── batch_passport/        # SQLite store for predicted vs measured strength
-│   ├── notebooks/                 # EDA and M1 training notebooks
-│   ├── pipeline/                  # Training & ETL data pipelines
-│   ├── requirements.txt           # Python backend dependencies
-│   ├── requirements-train.txt     # Training-only dependencies
-│   └── requirements-optional.txt  # Optional extras
-│
-└── plasticrete_web/               # Frontend (React 19 + TypeScript + Vite + Tailwind)
-    ├── package.json               # Node dependencies & build scripts
-    ├── vite.config.ts             # Vite configuration and /api proxy
-    ├── index.html                 # Single page application entry
-    ├── public/                    # Favicon and icon sprite
-    └── src/
-        ├── api/client.ts          # fetch client for the FastAPI routes
-        ├── components/            # Navbar, Footer, MixControlPanel, GaugeChart, MetricCard
-        ├── context/MixContext.tsx # Global mix state, URL sync, service status
-        ├── data/                  # Copies of mass_balance_factors.json and use_class_gates.json
-        ├── lib/                   # TypeScript port of the mass balance and use-class gate
-        ├── types/index.ts         # API response types and product-name map
-        ├── routing.ts             # History API routes
-        └── pages/
-            ├── LandingPage.tsx    # Home
-            ├── Studio.tsx         # Studio shell with tabs, batch save, PDF
-            ├── Dashboard.tsx      # Overview: seven M1 means and use-class gates
-            ├── Predictor.tsx      # Property predictor with 90% intervals
-            ├── Optimizer.tsx      # Mix search with trade-off points
-            ├── Sustainability.tsx # Mass balance and use-class gates
-            ├── Recommender.tsx    # Application suitability & RAG analogues
-            ├── Explainability.tsx # TreeSHAP & feature attribution
-            ├── StandardsPage.tsx  # IS Codes & Green rating handbook
-            ├── TechPage.tsx       # Model architecture and evaluation metrics
-            └── BatchPassportPage.tsx # Batch record, lab results, passport PDF
+│   │   ├── m3_sustainability/     # Carbon, cost and use-class gates
+│   │   ├── m4_recommendation/     # RF classifier and FAISS retrieval
+│   │   ├── m5_report/             # PDF generator
+│   │   └── batch_passport/        # Predicted vs measured strength store
+│   ├── notebooks/
+│   ├── pipeline/
+│   ├── scripts/                   # audit_split.py
+│   └── requirements*.txt
+└── plasticrete_web/               # React 19 + TypeScript + Vite + Tailwind studio
 ```
 
 ---
 
-## 🌿 Standards, Sustainability & Environmental Impact
+## Standards
 
-- **Indian Standards (BIS) Evaluated:**
-  - `IS 456:2000` — Plain and Reinforced Concrete (M10 – M50 classifications)
-  - `IS 2185 (Part 1 & 2)` — Concrete Masonry Units & Hollow / Solid Blocks
-  - `IS 15658:2006` — Precast Concrete Paver Blocks for Pavements
-  - `IS 383:2016` — Coarse and Fine Aggregate Specification
-- **Green Building Rating Systems Supported:**
-  - **IGBC** (Indian Green Building Council) Green Factory & Building Rating
-  - **GRIHA** (Green Rating for Integrated Habitat Assessment) Criterion 14 & 18
-  - **LEED v4.1** Building Design & Construction (MR Credit: Recycled Content)
-- **Life Cycle Assessment (LCA):**
-  - Database factors adapted from the University of Bath Inventory of Carbon and Energy (ICE) and Indian industrial averages.
+- IS 456:2000 — plain and reinforced concrete (structural class: laboratory verification only)
+- IS 2185 (Part 1) — concrete masonry units, hollow and solid blocks
+- IS 15658:2006 — precast concrete paver blocks
+- IS 10262:2019 — mix proportioning (reference mix)
 
 ---
 
-## 📄 License
+## Limitations
 
-This project is licensed under the [MIT License](LICENSE) — feel free to use, modify, and build upon this platform for academic and commercial applications.
+- Metrics come from a random row-wise split and may be optimistic (see above).
+- Plastic-row provenance is a single dataset-level identifier; study-level generalisation is untested.
+- Six of seven properties are trained on plastic rows only (282 test rows each).
+- The recommender reproduces rule-derived labels from a table dominated by one class.
+- No plant cube data has been collected yet, so the gate and passport are not validated against real batches.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
