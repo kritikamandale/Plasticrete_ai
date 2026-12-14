@@ -116,6 +116,32 @@ flowchart TD
 
 ---
 
+## 📊 Dataset Composition & Data-Leakage Notes
+
+### Dataset Composition (M1 master dataset)
+The M1 training/evaluation dataset is `plasticrete_ai/data/processed/master_dataset.csv` (3,030 rows, 1 header + 3,030 records).
+
+| Source / study type | Rows | `source_doi` value | Notes |
+|---|---:|---|---|
+| Plastic-concrete experimental rows | 2,000 | `PlastiCreteAI_M1_Final_2000` | `study_type=experimental`; plastic types: PET/HDPE/LDPE/PP/PVC (400 rows each). |
+| UCI Yeh conventional-concrete pretraining rows | 1,030 | `10.1061/(ASCE)0899-1561(1998)10:1(52)` | `study_type=pretraining`; `plastic_type=None`, no plastic replacement. |
+| **Total** | **3,030** | 2 DOI groups | 8 input features + 7 target properties. |
+
+**Target coverage:** compressive strength is present for all 3,030 rows. The 1,030 pretraining rows do not provide the other 6 targets (flexural/tensile strength, density, water absorption, thermal conductivity, durability index), so those targets are learned/evaluated mainly from the 2,000 experimental rows.
+
+Raw source files used to assemble the processed data include `data/raw/PlastiCreteAI_M1_Final_2000.csv` (2,000 rows) and `data/raw/uci_yeh_concrete.csv` (1,030 rows). See `plasticrete_ai/data/README.md` and `plasticrete_ai/scripts/audit_split.py` for dataset provenance/audit details.
+
+### Split Strategy and Data-Leakage Control
+The M1 preprocessor (`modules/m1_prediction/utils/preprocessor.py`) splits data using the config in `configs/m1_config.yaml` (`test_size=0.15`, `validation_size=0.15`, `random_seed=42`):
+
+- **DOI-grouped split (preferred):** when 3+ DOI groups are available, `GroupShuffleSplit` is used on `source_doi` so rows from the same paper/source DOI stay in the same partition.
+- **Current 2-group case:** the master dataset currently contains only 2 DOI groups. Holding one DOI group out would place an entire source in test, so the code falls back to a row-wise random split (`train_test_split`) and both source groups appear in train/val/test.
+- **Synthetic/CTGAN guard:** rows whose `study_type` or `source_doi` indicates synthetic/CTGAN data are moved into train, preventing synthetic rows from leaking into validation/test.
+- **Leakage risk to note:** because the current file has only source-level DOI tags (not per-paper IDs for the 2,000 experimental rows) and only 2 DOI groups total, the row-wise fallback can place related/near-duplicate mixes from the same source in different splits. This means random-split metrics may be optimistic and should not be interpreted as paper-independent generalization.
+- **Audit command:** run `python scripts/audit_split.py` (from `plasticrete_ai/`) to replay the configured split and write `reports/dataset_card.md` with row counts, DOI overlap, and synthetic-row checks. This audit does not retrain models; existing `models/m1/evaluation_report.json` reflects the saved weights' evaluation run.
+
+---
+
 ## 🚀 Quick Start
 
 ### Prerequisites
