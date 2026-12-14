@@ -246,7 +246,7 @@ export const Explainability: React.FC = () => {
 
       <TechnicalDetails title="Technical details (SHAP)">
         <p>
-          The explainer is SHAP (SHapley Additive exPlanations / TreeSHAP) on the existing property model. Values are local attributions for the current mix.
+          SHAP estimates how each feature contributes to the prediction for this mix. The compact deployment averages feature contributions over sampled orderings.
         </p>
         <p>
           A reference (base) prediction is not returned by this service, so bars must not be added up to reconstruct the predicted mean. Contribution is not physical causation.

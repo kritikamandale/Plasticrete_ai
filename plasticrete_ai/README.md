@@ -1,3 +1,10 @@
+---
+title: PlastiCrete AI Backend
+sdk: gradio
+app_file: app.py
+python_version: "3.12"
+---
+
 # PlastiCrete AI
 
 An explainable machine learning platform that predicts 7 mechanical and physical properties of plastic waste composite construction materials from 8 mix design inputs. A cube test is still required before a product is accepted. The studio is the Vite app in `plasticrete_web`.

@@ -67,11 +67,6 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.error(f"Failed to load M3 models: {exc}")
     try:
-        m4.load_models()
-        logger.info("M4 recommendation models loaded")
-    except Exception as exc:
-        logger.error(f"Failed to load M4 models: {exc}")
-    try:
         formulations.init_db()
         logger.info("Formulations database initialized")
     except Exception as exc:

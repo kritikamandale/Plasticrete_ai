@@ -3,6 +3,7 @@ DNN with MaskedMSELoss, transfer learning (pretrain â†’ finetune), and MC D
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -98,7 +99,8 @@ class DNNModel:
         self.grad_clip = train_cfg.get("gradient_clip", 1.0)
         self.mc_passes = mc_cfg.get("n_forward_passes", 50)
 
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        device = os.environ.get("PLASTICRETE_TORCH_DEVICE")
+        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.model: Optional[PlastiCreteDNN] = None
         self._n_features: int = 0
         self._config = config

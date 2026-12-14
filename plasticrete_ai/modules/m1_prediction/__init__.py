@@ -15,6 +15,8 @@ Breaking change policy: any field rename/removal in PredictionResult → bump to
 from __future__ import annotations
 
 from typing import Tuple
+import os
+from pathlib import Path
 
 import numpy as np
 
@@ -36,6 +38,10 @@ def load_ensemble(model_dir: str, config: dict) -> None:
     Loads all sub-models and preprocessor from model_dir.
     """
     global _ensemble
+    if os.environ.get("PLASTICRETE_COMPACT_MODELS") == "1":
+        from modules.m1_prediction.model.compact_ensemble import load
+        _ensemble = load(Path(model_dir), config)
+        return
     from modules.m1_prediction.model.ensemble import PlastiCreteEnsemble
     from modules.m1_prediction.explainability.shap_explainer import SHAPExplainer
     _ensemble = PlastiCreteEnsemble.from_saved(model_dir, config)

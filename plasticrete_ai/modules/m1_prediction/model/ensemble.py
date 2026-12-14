@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 import numpy as np
 from loguru import logger
@@ -17,7 +17,8 @@ from modules.m1_prediction.utils.schema import (
 )
 from modules.m1_prediction.model.xgboost_model import XGBoostMultiOutput
 from modules.m1_prediction.model.random_forest_model import RandomForestMultiOutput
-from modules.m1_prediction.model.dnn_model import DNNModel
+if TYPE_CHECKING:
+    from modules.m1_prediction.model.dnn_model import DNNModel
 
 
 _DEFAULT_WEIGHTS = [0.40, 0.35, 0.25]  # [xgb, rf, dnn]
@@ -247,7 +248,8 @@ class PlastiCreteEnsemble:
 
         preprocessor = Preprocessor.load(save_dir / "preprocessor")
         xgb = XGBoostMultiOutput.load(save_dir / "xgboost", config)
-        rf  = RandomForestMultiOutput.load(save_dir / "random_forest", config)
+        from modules.m1_prediction.model.dnn_model import DNNModel
+        rf = RandomForestMultiOutput.load(save_dir / "random_forest", config)
         dnn = DNNModel.load(save_dir / "dnn_model.pt", config)
 
         obj = cls(xgb, rf, dnn, preprocessor, config)

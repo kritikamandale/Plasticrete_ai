@@ -5,7 +5,9 @@ All module-level names are None until load() is called.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+from threading import Lock
 from typing import List
 
 import joblib
@@ -30,21 +32,28 @@ config:      dict         = {}
 market:      dict         = {}
 
 _loaded = False
+_load_lock = Lock()
 
 
 def load(model_dir: Path | None = None) -> None:
     """Load all M4 models and knowledge base from disk (idempotent)."""
+    with _load_lock:
+        if not _loaded:
+            _load(Path(model_dir) if model_dir else _MODEL_DIR)
+
+
+def _load(d: Path) -> None:
     global rf_primary, rf_multilabel, rf_score_reg
     global scaler, rag_scaler, label_enc
     global faiss_index, rag_kb, config, market, _loaded
 
-    if _loaded:
-        return
-
-    d = Path(model_dir) if model_dir else _MODEL_DIR
     rf_primary    = joblib.load(d / "m4_rf_primary_classifier.pkl")
     rf_multilabel = joblib.load(d / "m4_rf_multilabel_classifier.pkl")
-    rf_score_reg  = joblib.load(d / "m4_rf_score_regressor.pkl")
+    if os.environ.get("PLASTICRETE_COMPACT_MODELS") == "1":
+        from modules.shared.mapped_forest import MappedForest
+        rf_score_reg = MappedForest(d / "compact")
+    else:
+        rf_score_reg = joblib.load(d / "m4_rf_score_regressor.pkl")
     scaler        = joblib.load(d / "m4_feature_scaler.pkl")
     rag_scaler    = joblib.load(d / "m4_rag_property_scaler.pkl")
     label_enc     = joblib.load(d / "m4_label_encoder.pkl")
