@@ -53,7 +53,7 @@ flowchart TD
 |---|---|---|
 | **M1 Prediction** | XGBoost, Random Forest, PyTorch DNN, SHAP | Predicts 7 properties from 8 mix variables. The 90% interval combines inter-tree variance of the forest with Monte Carlo dropout (T = 50). SHAP explains live predictions. |
 | **M2 Search** | Optuna TPE (fixed seed, 80 trials) | Maximises plastic diversion and compressive strength, minimises cost and carbon. Returns the chosen mix and up to three optimisation points. |
-| **M3 Gate and score** | IS 15658, IS 2185 Pt. 1, IS 456 rules | Approves, refers or refuses each product class; computes a ranking score S (never used for approval). |
+| **M3 Gate and score** | IS 15658, IS 2185 Pt. 1, IS 456 rules | Approves, refers or refuses each product class; computes a ranking score S (never used for approval) and shows green building credits against S. |
 | **M4 Recommender** | Random Forest, FAISS FlatL2 | Maps inputs and predicted properties to 12 uses; retrieves the closest of 18 literature base recipes. |
 | **M5 Passport** | SQLite, ReportLab | Stores recipe, mean prediction, 90% interval, moulding date and model version; accepts 7 and 28 day cube results; produces a PDF with QR code. |
 
@@ -100,6 +100,7 @@ Ensemble weights are the cross-validated R² of each learner, normalised to sum 
 
 **Notes**
 - The compressive R² of 0.91 mixes plain-concrete (UCI) and plastic-aggregate rows.
+- SHAP on the XGBoost learner ranks the replacement-ratio × water-cement-ratio interaction, curing duration and water-cement ratio as the most influential inputs for compressive strength.
 - An RMSE of 5.60 MPa is about 28% of the 20 MPa structural grade and 19% of the 30 MPa paver grade. The gate therefore uses the conservative end of the interval, not the mean.
 - Results are the saved evaluation of stored model weights; models were not retrained for the paper.
 - The 90% interval coverage on held-out data has not been reported.
@@ -137,6 +138,7 @@ A product class is approved only if every condition of its standard holds on the
 - Baseline cost INR 5,222.15 per m³ (including INR 50 batching overhead); baseline carbon 365.71 kg CO₂e per m³. Prices and emission factors come from a single table dated 1 March 2026.
 - Search objective (weighted sum): J = 0.40·s̃ + 0.30·c̃ + 0.20·ẽ + 0.10·d̃, with s̃ = CS/60, c̃ = 1 − min(Cost/5500, 1), ẽ = 1 − min(max(CO₂, 0)/380, 1), d̃ = min(Div/180, 1).
 - The purchaser may specify plastic in stock, minimum strength, minimum plastic diversion and maximum cost.
+- Ranking score: S = 30·n_c + 25·n_d + 20·n_r + 15·n_g, with each factor clipped to [0, 1]. n_c is the carbon saving relative to the baseline, n_d is plastic diversion normalised by 200 kg/m³, n_r is replacement normalised by 40%, and n_g is the share of product classes permitted or referred. S is for ranking only and never results in approval. IGBC, GRIHA and LEED credits are reported alongside S and do not enter its calculation.
 
 ---
 
